@@ -1,0 +1,9 @@
+# segredo da sincronização — nunca versionar
+chave-sincronizacao.txt
+.env*
+
+# configuração local da Vercel
+.vercel
+
+# sistema
+.DS_Store

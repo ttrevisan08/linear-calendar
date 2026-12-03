@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Linear Calendar — o ano inteiro em uma tela</title>
+  <meta name="theme-color" content="#14161a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Linear">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Caveat:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230d0e11'/><rect x='5' y='8' width='22' height='3' rx='1.5' fill='%235b7cfa'/><rect x='5' y='14.5' width='14' height='3' rx='1.5' fill='%2322c55e'/><rect x='11' y='21' width='16' height='3' rx='1.5' fill='%23f97316'/></svg>">
+</head>
+<body>
+
+  <header class="topo">
+    <div class="topo-esq">
+      <div class="marca">
+        <span class="marca-icone" aria-hidden="true"></span>
+        <span class="marca-nome">Linear Calendar</span>
+      </div>
+
+      <div class="seg" role="group" aria-label="Modo de visualização">
+        <button type="button" id="btn-civil" class="seg-btn" aria-pressed="true">Civil</button>
+        <button type="button" id="btn-academico" class="seg-btn" aria-pressed="false">Acadêmico</button>
+      </div>
+
+      <div class="ano-nav">
+        <button type="button" id="ano-prev" class="icon-btn" title="Ano anterior (←)" aria-label="Ano anterior">‹</button>
+        <button type="button" id="ano-btn" class="ano-btn" aria-haspopup="true" aria-expanded="false"
+                title="Escolher ano">2026</button>
+        <button type="button" id="ano-next" class="icon-btn" title="Próximo ano (→)" aria-label="Próximo ano">›</button>
+        <span id="periodo-label" class="periodo-label"></span>
+
+        <div id="ano-pop" class="ano-pop" hidden>
+          <div class="ano-pop-topo">
+            <button type="button" id="ano-pop-prev" class="icon-btn" aria-label="Anos anteriores">‹</button>
+            <span id="ano-pop-faixa" class="ano-pop-faixa"></span>
+            <button type="button" id="ano-pop-next" class="icon-btn" aria-label="Próximos anos">›</button>
+          </div>
+          <div id="ano-pop-grade" class="ano-pop-grade"></div>
+          <div class="ano-pop-rodape">
+            <input type="number" id="ano-pop-input" class="ano-input" min="1901" max="2199" step="1"
+                   placeholder="Ano" aria-label="Digitar ano">
+            <button type="button" id="ano-pop-ir" class="btn btn-primario">Ir</button>
+          </div>
+          <p class="ano-pop-nota">A barra azul marca anos que já têm marcos.</p>
+        </div>
+      </div>
+
+      <button type="button" id="btn-hoje" class="btn btn-sutil" title="Ir para o período atual (T)">Hoje</button>
+    </div>
+
+    <div class="topo-dir">
+      <span id="dica-selecao" class="dica" role="status"></span>
+      <button type="button" id="btn-sync" class="sync-ind" data-status="desligado" title="Sincronização entre aparelhos"
+              aria-label="Sincronização">
+        <span class="sync-ponto" aria-hidden="true"></span><span id="sync-texto" class="sync-texto">Sincronizar</span>
+      </button>
+      <button type="button" id="btn-mais" class="icon-btn btn-mais" aria-haspopup="true" aria-expanded="false"
+              aria-controls="menu-acoes" aria-label="Mais opções">⋯</button>
+      <div id="menu-acoes" class="menu-acoes">
+        <button type="button" id="btn-sync-menu" class="btn btn-sutil btn-sync-menu">
+          <span class="sync-ponto" aria-hidden="true"></span> Sincronização
+        </button>
+        <button type="button" id="btn-visual" class="btn btn-sutil" title="Opções de visualização (V)">Visualização</button>
+        <button type="button" id="btn-categorias" class="btn btn-sutil">Categorias</button>
+        <button type="button" id="btn-exportar" class="btn btn-sutil" title="Baixar backup JSON">Exportar</button>
+        <button type="button" id="btn-importar" class="btn btn-sutil" title="Carregar backup JSON">Importar</button>
+        <input type="file" id="file-importar" accept="application/json,.json" hidden>
+        <button type="button" id="btn-tema" class="icon-btn" title="Alternar tema">☾</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="sub">
+    <span id="resumo" class="resumo"></span>
+    <span class="dica-girar">Gire o iPhone para ver o ano inteiro</span>
+    <span class="legenda">
+      <span class="legenda-item leg-weekend"><span class="chip chip-weekend"></span> fim de semana</span>
+      <span class="legenda-item"><span class="chip chip-void"></span> dia inexistente</span>
+      <span class="legenda-item leg-hoje"><span class="chip chip-today"></span> hoje</span>
+      <span class="legenda-sep">·</span>
+      <span class="legenda-item">arraste para criar um marco, ou clique no início e no fim</span>
+    </span>
+  </div>
+
+  <main class="palco">
+    <div class="quadro">
+      <div id="regua" class="regua" aria-hidden="true"></div>
+      <div id="grade" class="grade" role="grid" aria-label="Calendário linear de 12 meses"></div>
+    </div>
+  </main>
+
+  <div id="aviso" class="aviso" role="status" aria-live="polite"></div>
+
+  <!-- Painel de visualização -->
+  <aside id="painel-visual" class="painel" hidden aria-label="Opções de visualização">
+    <header class="painel-topo">
+      <h2>Visualização</h2>
+      <button type="button" id="visual-fechar" class="icon-btn" aria-label="Fechar painel">✕</button>
+    </header>
+
+    <section class="grupo">
+      <h3 class="grupo-tit">Conteúdo das células</h3>
+      <label class="opt"><input type="checkbox" id="v-numeroDia"><span>Número do dia</span></label>
+      <label class="opt"><input type="checkbox" id="v-diaSemana"><span>Dia da semana <em>(QUI)</em></span></label>
+      <div class="opt-seg">
+        <span class="opt-rot">Número da semana <em>(ISO)</em></span>
+        <div class="seg seg-mini" role="group" aria-label="Número da semana">
+          <button type="button" class="seg-btn" data-v="semana" data-val="off">Oculto</button>
+          <button type="button" class="seg-btn" data-v="semana" data-val="segundas">Segundas</button>
+          <button type="button" class="seg-btn" data-v="semana" data-val="todos">Todos</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="grupo">
+      <h3 class="grupo-tit">Realces</h3>
+      <label class="opt"><input type="checkbox" id="v-fimDeSemana"><span>Fins de semana</span></label>
+      <label class="opt"><input type="checkbox" id="v-divisorSemana"><span>Divisor de semanas <em>(segundas)</em></span></label>
+      <label class="opt"><input type="checkbox" id="v-hoje"><span>Dia de hoje</span></label>
+    </section>
+
+    <section class="grupo">
+      <h3 class="grupo-tit">Marcos</h3>
+      <div class="opt-seg">
+        <span class="opt-rot">Estilo</span>
+        <div class="seg seg-mini" role="group" aria-label="Estilo dos marcos">
+          <button type="button" class="seg-btn" data-v="estiloMarco" data-val="escrito">Escrito nos dias</button>
+          <button type="button" class="seg-btn" data-v="estiloMarco" data-val="barra">Barra compacta</button>
+        </div>
+      </div>
+      <p class="painel-nota" id="visual-nota-estilo"></p>
+      <div class="opt-seg">
+        <span class="opt-rot">Altura das barras <em>(estilo barra)</em></span>
+        <div class="seg seg-mini" role="group" aria-label="Altura das barras">
+          <button type="button" class="seg-btn" data-v="altBarra" data-val="fina">Fina</button>
+          <button type="button" class="seg-btn" data-v="altBarra" data-val="normal">Normal</button>
+          <button type="button" class="seg-btn" data-v="altBarra" data-val="alta">Alta</button>
+        </div>
+      </div>
+      <label class="opt"><input type="checkbox" id="v-rotuloBarra"><span>Mostrar o nome do marco</span></label>
+    </section>
+
+    <section class="grupo">
+      <h3 class="grupo-tit">Layout</h3>
+      <div class="opt-seg">
+        <span class="opt-rot">Densidade</span>
+        <div class="seg seg-mini" role="group" aria-label="Densidade">
+          <button type="button" class="seg-btn" data-v="densidade" data-val="compacta">Compacta</button>
+          <button type="button" class="seg-btn" data-v="densidade" data-val="confortavel">Confortável</button>
+          <button type="button" class="seg-btn" data-v="densidade" data-val="espacosa">Espaçosa</button>
+        </div>
+      </div>
+      <label class="opt"><input type="checkbox" id="v-regua"><span>Régua de dias <em>(1–31)</em></span></label>
+    </section>
+
+    <section class="grupo">
+      <h3 class="grupo-tit">Período</h3>
+      <div class="opt-seg">
+        <span class="opt-rot">Anos exibidos</span>
+        <div class="seg seg-mini" role="group" aria-label="Anos exibidos">
+          <button type="button" class="seg-btn" data-v="anos" data-val="1">1</button>
+          <button type="button" class="seg-btn" data-v="anos" data-val="2">2</button>
+          <button type="button" class="seg-btn" data-v="anos" data-val="3">3</button>
+        </div>
+      </div>
+      <p class="painel-nota" id="visual-nota-anos"></p>
+    </section>
+
+    <div class="painel-perigo">
+      <button type="button" id="visual-reset" class="btn btn-bloco">Restaurar padrão</button>
+    </div>
+  </aside>
+
+  <!-- Painel de categorias -->
+  <aside id="painel" class="painel" hidden aria-label="Categorias">
+    <header class="painel-topo">
+      <h2>Categorias</h2>
+      <button type="button" id="painel-fechar" class="icon-btn" aria-label="Fechar painel">✕</button>
+    </header>
+    <div id="cat-lista" class="cat-lista"></div>
+    <p id="cat-sem" class="cat-sem"></p>
+    <button type="button" id="cat-nova" class="btn btn-bloco">+ Nova categoria</button>
+    <p class="painel-nota">Excluir uma categoria não apaga os marcos — eles ficam sem categoria, em cinza.</p>
+    <div class="painel-perigo">
+      <button type="button" id="btn-apagar-tudo" class="btn btn-perigo btn-bloco">Apagar todos os marcos</button>
+    </div>
+  </aside>
+
+  <!-- Painel de sincronização -->
+  <aside id="painel-sync" class="painel" hidden aria-label="Sincronização">
+    <header class="painel-topo">
+      <h2>Sincronização</h2>
+      <button type="button" id="sync-fechar" class="icon-btn" aria-label="Fechar painel">✕</button>
+    </header>
+
+    <div id="sync-off">
+      <p class="painel-texto">
+        Mantém os mesmos marcos e categorias no Mac e no iPhone. Ano, tema e
+        visualização continuam sendo de cada aparelho.
+      </p>
+      <label class="campo">
+        <span class="campo-rot">Chave de sincronização</span>
+        <input type="text" id="sync-chave" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off"
+               autocapitalize="characters" spellcheck="false">
+      </label>
+      <p id="sync-erro" class="duracao erro" hidden></p>
+      <button type="button" id="sync-ativar" class="btn btn-primario btn-bloco">Ativar neste aparelho</button>
+      <p class="painel-nota">Use a mesma chave em todos os aparelhos. Ela fica guardada só neste navegador.</p>
+      <p id="sync-indisponivel" class="painel-nota" hidden>
+        A sincronização só funciona pelo endereço publicado (linear-calendar-gilt.vercel.app),
+        não pelo arquivo aberto direto do computador.
+      </p>
+    </div>
+
+    <div id="sync-on" hidden>
+      <div class="sync-estado">
+        <span class="sync-ponto" aria-hidden="true"></span>
+        <div>
+          <strong id="sync-status-titulo"></strong>
+          <p id="sync-status-detalhe" class="painel-nota"></p>
+        </div>
+      </div>
+      <button type="button" id="sync-agora" class="btn btn-bloco">Sincronizar agora</button>
+      <p class="painel-nota">
+        Sincroniza sozinho ao abrir o app, ao voltar para ele e a cada mudança.
+        Sem internet, as mudanças ficam guardadas aqui e sobem quando a conexão voltar.
+      </p>
+      <div class="painel-perigo">
+        <button type="button" id="sync-desativar" class="btn btn-perigo btn-bloco">Desativar neste aparelho</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Conflito de sincronização: bloqueia até o usuário escolher -->
+  <div id="overlay-conflito" class="overlay" hidden>
+    <div class="modal modal-estreito" role="alertdialog" aria-modal="true" aria-labelledby="conflito-titulo">
+      <header class="modal-topo">
+        <h2 id="conflito-titulo">Os aparelhos estão diferentes</h2>
+      </header>
+      <div class="modal-corpo">
+        <p id="conflito-resumo" class="import-resumo"></p>
+        <p class="painel-nota">
+          <strong>Juntar os dois</strong> mantém tudo o que existe em cada lado (um marco apagado só
+          num deles volta a aparecer).<br>
+          <strong>Usar a nuvem</strong> descarta as mudanças feitas aqui.<br>
+          <strong>Usar este aparelho</strong> substitui a nuvem pelo que está aqui.
+        </p>
+      </div>
+      <footer class="modal-rodape modal-rodape-pilha">
+        <button type="button" id="conflito-juntar" class="btn btn-primario">Juntar os dois</button>
+        <button type="button" id="conflito-nuvem" class="btn">Usar a nuvem</button>
+        <button type="button" id="conflito-local" class="btn">Usar este aparelho</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Modal de marco -->
+  <div id="overlay" class="overlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+      <header class="modal-topo">
+        <h2 id="modal-titulo">Novo marco</h2>
+        <button type="button" id="modal-fechar" class="icon-btn" aria-label="Fechar">✕</button>
+      </header>
+
+      <div class="modal-corpo">
+        <label class="campo">
+          <span class="campo-rot">Título</span>
+          <input type="text" id="f-titulo" placeholder="Ex.: Semestre 2026.2" autocomplete="off">
+        </label>
+
+        <div class="campo-duplo">
+          <label class="campo">
+            <span class="campo-rot">Data inicial</span>
+            <input type="date" id="f-inicio">
+          </label>
+          <label class="campo">
+            <span class="campo-rot">Data final</span>
+            <input type="date" id="f-fim">
+          </label>
+        </div>
+
+        <p id="f-duracao" class="duracao"></p>
+
+        <div class="campo">
+          <span class="campo-rot">Categoria</span>
+          <div id="f-categorias" class="pills"></div>
+        </div>
+
+        <label class="campo">
+          <span class="campo-rot">Descrição</span>
+          <textarea id="f-descricao" rows="3" placeholder="Opcional"></textarea>
+        </label>
+      </div>
+
+      <footer class="modal-rodape">
+        <button type="button" id="modal-excluir" class="btn btn-perigo">Excluir</button>
+        <span class="espaco"></span>
+        <button type="button" id="modal-cancelar" class="btn btn-sutil">Cancelar</button>
+        <button type="button" id="modal-salvar" class="btn btn-primario">Salvar</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Diálogo de importação -->
+  <div id="overlay-import" class="overlay" hidden>
+    <div class="modal modal-estreito" role="dialog" aria-modal="true" aria-labelledby="import-titulo">
+      <header class="modal-topo">
+        <h2 id="import-titulo">Importar backup</h2>
+      </header>
+      <div class="modal-corpo">
+        <p id="import-resumo" class="import-resumo"></p>
+        <p class="painel-nota">
+          <strong>Mesclar</strong> adiciona o que não existe aqui e preserva seus dados atuais.<br>
+          <strong>Substituir</strong> descarta tudo o que está salvo e usa apenas o arquivo.
+        </p>
+      </div>
+      <footer class="modal-rodape">
+        <button type="button" id="import-cancelar" class="btn btn-sutil">Cancelar</button>
+        <span class="espaco"></span>
+        <button type="button" id="import-substituir" class="btn btn-perigo">Substituir tudo</button>
+        <button type="button" id="import-mesclar" class="btn btn-primario">Mesclar</button>
+      </footer>
+    </div>
+  </div>
+
+  <script src="js/dates.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/interactions.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    // offline na tela de início; por file:// não há service worker, e tudo segue igual
+    if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    }
+  </script>
+</body>
+</html>

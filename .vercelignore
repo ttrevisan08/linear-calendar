@@ -1,0 +1,3 @@
+# nunca publicar a chave nem variáveis locais
+chave-sincronizacao.txt
+.env*
