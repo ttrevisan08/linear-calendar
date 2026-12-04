@@ -1,5 +1,11 @@
 # Linear Calendar
 
+![Linear Calendar preview](docs/preview.png)
+
+**Live:** https://linear-calendar-gilt.vercel.app
+
+**Tech stack:** Vanilla JavaScript · HTML5 / CSS3 · PWA · Vercel Serverless Functions
+
 Planner anual de tela única, inspirado no conceito do Linear Calendar (TheMM): **12 meses × 31 dias** numa só matriz, com marcos longos desenhados como barras horizontais contínuas — do jeito que um wall planner mostra o ano, e que o calendário mensal nunca mostra.
 
 Aplicação pessoal, 100% local. Sem build, sem dependências, sem servidor, sem conta.
@@ -182,3 +188,19 @@ js/app.js           LC.app — toolbar, categorias, backup, tema, init
 Scripts clássicos com namespace global `LC`, carregados em ordem — é o que mantém o `file://` funcionando (ES modules seriam bloqueados por CORS).
 
 Todas as contas de data usam `Date.UTC`, então fuso horário e horário de verão não deslocam nenhum dia.
+
+---
+
+## Process, What I Learned & Next Steps
+
+The app is a zero-framework, single-screen yearly planner: one 12×31 matrix, offline first, with milestones that sync between a Mac and an iPhone. Every month has 31 columns, and a day that does not exist is a void cell. A milestone that crosses a month is drawn as two segments, with the cut end left open so the bar continues on the next row. Overlaps pack into lanes, and only that month grows. Dates are absolute `YYYY-MM-DD` values computed with `Date.UTC`. Civil or academic mode, and a window of one, two, or three years, only choose which months to draw.
+
+The page is static files. Classic scripts share a global `LC` namespace so it still opens from `file://`, where ES modules are blocked by CORS. Milestones stay in `localStorage`. The service worker (`sw.js`) is network-first and caches the shell: a new deploy loads when the network is up, and the last copy opens when it is not. Sync runs only over `https`. `api/sync.js` stores one document in Upstash Redis. The client sends the revision it last saw, and a Lua script writes only when that revision is still current. A mismatch comes back as 409, and the app waits until the person merges, takes the cloud copy, or keeps this device. Only milestones and categories travel; year, mode, theme, and the view panel stay on the device. A merge keeps both sides, and when the same milestone was edited on both, the later `editadoEm` wins.
+
+The constraint made a few things concrete. Local edits can land immediately when the server checks the revision in the same atomic step. One shared document means two phones editing different milestones still have to stop and choose. Most of the view panel is `data-*` attributes and CSS: changing density or the handwritten style does not rebuild the grid. Handwritten labels are measured once and shrunk in a single pass, so a short span stays readable without a layout loop per milestone.
+
+**Next**
+
+1. **A revision per milestone.** Sync is one blob, so a trip changed on one device and a semester changed on the other always wait for a manual merge. A revision on each event would apply every id that only one side touched.
+2. **A line for the current week on the phone.** The year fits a widescreen desktop. Below 960px the grid scrolls sideways and the month labels stick. A single line of milestones that cover this week, read from the store that already exists, would make the portrait layout useful on its own.
+3. **ICS import.** Semesters and trips already live in other calendars. Mapping `VEVENT` ranges onto the inclusive `YYYY-MM-DD` model can reuse the JSON import, which drops a malformed row and keeps the rest of the file.
